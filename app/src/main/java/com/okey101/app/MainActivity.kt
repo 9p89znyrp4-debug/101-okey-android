@@ -184,26 +184,27 @@ private fun OkeyApp() {
                     Text("Ana sayfaya dön", color = Color.White)
                 }
             } else {
+                val tableGame = requireNotNull(currentGame)
                 GameTableScreen(
-                    game = currentGame,
+                    game = tableGame,
                     selectedTileId = selectedTileId,
                     message = message,
                     onSelectTile = { selectedTileId = it },
                     onDrawStock = {
-                        val updated = GameEngine.drawFromStock(currentGame, currentGame.players.first().id)
+                        val updated = GameEngine.drawFromStock(tableGame, tableGame.players.first().id)
                         if (updated == null) message = "Taş çekme sırası sende değil veya taş kalmadı."
                         else { game = updated; message = "Taş çektin. Elinden bir taşı seçip at." }
                     },
                     onDrawDiscard = {
-                        val updated = GameEngine.drawFromDiscard(currentGame, currentGame.players.first().id)
+                        val updated = GameEngine.drawFromDiscard(tableGame, tableGame.players.first().id)
                         if (updated == null) message = "Açık taş alınamıyor."
                         else { game = updated; message = "Yerden taşı aldın. Bir taş at." }
                     },
                     onDiscard = {
                         val tileId = selectedTileId
                         val updated = if (tileId == null) null else GameEngine.discard(
-                            currentGame,
-                            currentGame.players.first().id,
+                            tableGame,
+                            tableGame.players.first().id,
                             tileId,
                         )
                         if (updated == null) message = "Önce elinden atacağın taşı seç."
