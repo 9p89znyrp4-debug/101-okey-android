@@ -22,15 +22,19 @@ const make=async(uid,viewport)=>{
  await p.exposeFunction('netReq',(token,input)=>call(p,uid,token,input));
  await p.exposeFunction('netWatch',(code,tag)=>{watchers.set(p,{uid,code,tag});});
  await p.exposeFunction('netUnwatch',()=>watchers.delete(p));
- await p.addInitScript(()=>{window.OkeyOnline={versionName:()=>'1.3',request:(...v)=>netReq(...v),watch:(...v)=>netWatch(...v),unwatch:()=>netUnwatch(),share:()=>{}};});
+ await p.addInitScript(()=>{window.OkeyOnline={versionName:()=>'1.3.1',request:(...v)=>netReq(...v),watch:(...v)=>netWatch(...v),unwatch:()=>netUnwatch(),share:()=>{}};});
  await p.route('https://appassets.androidplatform.net/**',r=>r.fulfill({path:path.resolve(__dirname,'../app/src/main/assets',path.basename(new URL(r.request().url()).pathname))}));
- await p.goto('https://appassets.androidplatform.net/index.html?build=4');
+ await p.goto('https://appassets.androidplatform.net/index.html?build=5');
  await p.evaluate(()=>document.fonts.ready);
- assert.equal(await p.locator('.app-version').textContent(),'Sürüm 1.3');
+ assert.equal(await p.locator('.app-version').textContent(),'Sürüm 1.3.1');
  return p;
 };
 let a=await make('a',{width:852,height:393}),c=await make('b',{width:393,height:852});
 const tap=async(p,k)=>{await p.locator('[data-act="'+k+'"]').first().tap();await p.waitForTimeout(120);};
+const capture = async name => {
+  if (process.env.CAPTURE) await a.screenshot({path:path.resolve(__dirname,'../docs/'+name+'.png'),animations:'disabled'});
+};
+await capture('home');
 await tap(a,'rooms');await tap(a,'netCreate');await a.waitForSelector('.room-title');
 await tap(c,'rooms');await c.locator('#room-code').fill(code);await tap(c,'netJoin');await c.waitForSelector('.room-title');
 await tap(c,'netReady');await a.waitForFunction(()=>online.view.players.every(p=>p.ready));
@@ -39,7 +43,7 @@ await tap(a,'netStart');await c.waitForSelector('.rack');await a.waitForSelector
 const get=(p)=>p.evaluate(()=>({game,rack,view:online.view}));
 let sa=await get(a),sb=await get(c);assert.equal(sa.game.turn,0);assert.equal(sb.game.turn,3);
 assert.ok(sb.game.players[3].hand.every(x=>x===null));assert.ok(sa.game.deck.every(x=>x===null));
-await tap(a,'series');
+await tap(a,'series');await capture('table');
 const slot=await a.evaluate(()=>rack.findIndex(t=>t!=null&&!E.wild(t,game.ok)));
 await a.locator('[data-slot="'+slot+'"]').tap();await tap(a,'discard');
 await c.waitForFunction(()=>game.turn===0&&game.phase==='draw');

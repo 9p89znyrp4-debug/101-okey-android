@@ -293,9 +293,9 @@ const Okey = (() => {
   // Strategies receive no stock order and no opponent hands.
   function view(s){
     const p=active(s);
-    return {hand:p.hand.slice(),ok:s.ok,board:s.board,limits:s.limits,side:top(s),
+    return {hand:p.hand.slice(),ok:s.ok,board:copy(s.board),limits:{...s.limits},side:top(s),
       level:s.cfg.level,open:p.open,pairs:canKind(s,'pair'),turn:s.turn,
-      penalty:s.cfg.penalty,opponents:s.players.map(x=>({discards:x.discards,open:x.open,size:x.hand.length}))};
+      penalty:s.cfg.penalty,opponents:s.players.map(x=>({discards:x.discards.slice(),open:x.open,size:x.hand.length}))};
   }
   function chooseMeld(v,hand,required=null){
     const options={required,reserve:true,preferCount:!!v.open};

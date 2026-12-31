@@ -1,0 +1,9 @@
+{
+  "name": "okey-furkan-engine",
+  "description": "Four-player 101 Okey rules and bot strategies for JavaScript",
+  "version": "1.3.1",
+  "license": "MIT",
+  "main": "index.js",
+  "files": ["index.js", "LICENSE", "README.md"],
+  "scripts": {"test": "node --test engine.test.cjs"}
+}
