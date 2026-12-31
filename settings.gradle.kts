@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Okey101"
+rootProject.name = "OKEY-Furkan-1.3"
 include(":app")

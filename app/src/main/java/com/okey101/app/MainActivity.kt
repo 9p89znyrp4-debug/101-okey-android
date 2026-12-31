@@ -45,7 +45,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlin.random.Random
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.safeDrawingPadding
 
 private val Felt = Color(0xFF073B32)
 private val FeltLight = Color(0xFF0D5144)
@@ -58,8 +59,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             MaterialTheme {
-                Surface(modifier = Modifier.fillMaxSize(), color = Felt) {
-                    OkeyApp()
+                Surface(modifier = Modifier.fillMaxSize().safeDrawingPadding(), color = Felt) {
+                    OkeyApp(intent.getStringExtra("playerName").orEmpty())
                 }
             }
         }
@@ -73,17 +74,21 @@ private sealed interface Screen {
 }
 
 @Composable
-private fun OkeyApp() {
+private fun OkeyApp(initialName: String) {
     val context = LocalContext.current
     val repository = remember { RoomRepository(context) }
     var screen by remember { mutableStateOf<Screen>(Screen.Home) }
-    var playerName by remember { mutableStateOf("") }
+    var playerName by remember { mutableStateOf(initialName) }
     var roomCode by remember { mutableStateOf("") }
     var room by remember { mutableStateOf<RoomInfo?>(null) }
     var game by remember { mutableStateOf<GameState?>(null) }
     var selectedTileId by remember { mutableStateOf<Int?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
 
+    BackHandler(enabled = screen !is Screen.Home) {
+        screen = if (screen is Screen.Table && room != null) Screen.Lobby(requireNotNull(room).code) else Screen.Home
+        message = null
+    }
     when (val current = screen) {
         Screen.Home -> HomeScreen(
             name = playerName,
@@ -108,19 +113,7 @@ private fun OkeyApp() {
                     }.onFailure { message = it.localizedMessage ?: "Odaya katılınamadı." }
                 }
             },
-            onPractice = {
-                game = GameEngine.newGame(
-                    listOf(
-                        Player("you", playerName.ifBlank { "Sen" }),
-                        Player("bot-1", "Ece"),
-                        Player("bot-2", "Mert"),
-                        Player("bot-3", "Ada"),
-                    ),
-                    Random.Default,
-                )
-                message = null
-                screen = Screen.Table
-            },
+            onPractice = { (context as? android.app.Activity)?.finish() },
             message = message,
         )
         is Screen.Lobby -> {
@@ -209,7 +202,7 @@ private fun OkeyApp() {
                         )
                         if (updated == null) message = "Önce elinden atacağın taşı seç."
                         else {
-                            var progressed = updated
+                            var progressed: GameState = updated
                             var turns = 0
                             while (progressed.currentPlayer != 0 && turns < progressed.players.size && progressed.stock.isNotEmpty()) {
                                 val botId = progressed.players[progressed.currentPlayer].id
@@ -255,8 +248,8 @@ private fun HomeScreen(
             TileFace("1", TileColor.YELLOW, false)
         }
         Spacer(Modifier.height(17.dp))
-        Text("101 OKEY", color = Color.White, fontSize = 31.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-        Text("Dostlarla aynı masada", color = Muted, fontSize = 15.sp)
+        Text("OKEY Furkan", color = Color.White, fontSize = 31.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+        Text("Arkadaş odaları · Davet ve hazırlık", color = Muted, fontSize = 15.sp)
         Spacer(Modifier.height(28.dp))
 
         Card(
@@ -265,7 +258,7 @@ private fun HomeScreen(
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
-                Text("MASAYA BUYUR", color = Gold, fontWeight = FontWeight.Bold, fontSize = 13.sp, letterSpacing = 1.5.sp)
+                Text("ARKADAŞ LOBİSİ", color = Gold, fontWeight = FontWeight.Bold, fontSize = 13.sp, letterSpacing = 1.5.sp)
                 OutlinedTextField(
                     value = name,
                     onValueChange = onNameChange,
@@ -303,7 +296,7 @@ private fun HomeScreen(
 
         Spacer(Modifier.height(16.dp))
         TextButton(onClick = onPractice) {
-            Text("Önce tek telefonda dene  →", color = Color.White, fontWeight = FontWeight.SemiBold)
+            Text("←  Botlu masaya dön", color = Color.White, fontWeight = FontWeight.SemiBold)
         }
 
         if (!message.isNullOrBlank()) {
@@ -318,10 +311,10 @@ private fun HomeScreen(
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
-                Text("NASIL OYNANIR?", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp)
-                RuleRow("01", "Sıranda ortadan ya da atılan taşlardan birini al.")
-                RuleRow("02", "Seri veya aynı sayı gruplarıyla en az 101 puan aç.")
-                RuleRow("03", "Bir taş at; elini ilk bitiren eli kazanır.")
+                Text("ODA NASIL ÇALIŞIR?", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp)
+                RuleRow("01", "Oda oluştur ve altı haneli kodu arkadaşlarınla paylaş.")
+                RuleRow("02", "Odaya en çok dört kişi katılabilir.")
+                RuleRow("03", "Hazır durumu paylaşılır. Canlı taş ve sıra aktarımı bu sürümde yok.")
             }
         }
         Spacer(Modifier.height(24.dp))
@@ -394,7 +387,7 @@ private fun LobbyScreen(
                 modifier = Modifier.fillMaxWidth().height(52.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink),
                 shape = RoundedCornerShape(14.dp),
-            ) { Text("Oyunu başlat", fontWeight = FontWeight.Bold) }
+            ) { Text("Odayı başlat", fontWeight = FontWeight.Bold) }
         } else {
             Button(
                 onClick = { onReady(me?.ready != true) },
@@ -404,7 +397,7 @@ private fun LobbyScreen(
             ) { Text(if (me?.ready == true) "Hazır durumunu kaldır" else "Hazırım", fontWeight = FontWeight.Bold) }
         }
         TextButton(onClick = onPractice, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-            Text("Masa ekranı önizlemesi", color = Color.White)
+            Text("Eski masayı yerel olarak dene", color = Color.White)
         }
         if (!message.isNullOrBlank()) InfoBanner(message)
     }
@@ -429,7 +422,7 @@ private fun GameTableScreen(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onBack) { Text("✕", color = Muted, fontSize = 20.sp) }
-            Text("101 OKEY", color = Color.White, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+            Text("OKEY Furkan", color = Color.White, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
             Spacer(Modifier.weight(1f))
             Text("EL 1  ·  00:48", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }

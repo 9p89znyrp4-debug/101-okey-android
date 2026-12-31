@@ -5,3 +5,9 @@ local.properties
 google-services.json
 .idea/
 *.iml
+
+functions/node_modules/
+.firebase/
+.firebaserc
+*-debug.log
+.kotlin/

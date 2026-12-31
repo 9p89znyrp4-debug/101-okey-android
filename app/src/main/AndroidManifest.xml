@@ -3,16 +3,25 @@
 
     <application
         android:allowBackup="true"
-        android:label="101 Okey"
+        android:usesCleartextTraffic="false"
+        android:label="@string/app_name"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
-        <activity
-            android:name=".MainActivity"
+        <activity android:name=".OfflineActivity"
+            android:theme="@style/Game"
+            android:configChanges="orientation|screenSize|smallestScreenSize|keyboardHidden|uiMode"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- Existing shortcuts to the original activity still open the current game. -->
+        <activity-alias
+            android:name=".MainActivity"
+            android:targetActivity=".OfflineActivity"
+            android:exported="true" />
     </application>
 </manifest>
